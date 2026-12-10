@@ -8,16 +8,18 @@ import BotaoAtivar from "../_components/BotaoAtivar";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ busca?: string; status?: string; categoria?: string }>;
+type SearchParams = Promise<{ busca?: string; status?: string; categoria?: string; entrega?: string }>;
 
 export default async function InsumosPage({ searchParams }: { searchParams: SearchParams }) {
-  const { busca = "", status = "ativos", categoria = "" } = await searchParams;
+  const { busca = "", status = "ativos", categoria = "", entrega = "" } = await searchParams;
   const categorias = listarCategorias();
   const categoriaId = Number(categoria) || undefined;
+  const filtroEntrega = entrega === "pendente" || entrega === "realizada" ? entrega : undefined;
 
   const insumos = listarInsumos({
     busca,
     categoria_id: categoriaId,
+    entrega: filtroEntrega,
     ativo: status === "ativos" ? 1 : status === "inativos" ? 0 : undefined,
   });
 
@@ -63,6 +65,14 @@ export default async function InsumosPage({ searchParams }: { searchParams: Sear
                 {c.nome}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-gray-600">Entrega</span>
+          <select name="entrega" defaultValue={filtroEntrega ?? ""} className={campo}>
+            <option value="">Todas</option>
+            <option value="pendente">Pendente</option>
+            <option value="realizada">Realizada</option>
           </select>
         </label>
         <label className="text-sm">

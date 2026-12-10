@@ -50,6 +50,8 @@ export interface FiltrosInsumos {
   busca?: string;
   ativo?: 0 | 1;
   categoria_id?: number;
+  /** pendente = tem compra ainda não entregue; realizada = nenhuma compra pendente */
+  entrega?: "pendente" | "realizada";
 }
 
 const MENSAGEM_DUPLICADO = "Já existe um insumo com este nome";
@@ -87,6 +89,10 @@ export function listarInsumos(filtros: FiltrosInsumos = {}): Insumo[] {
   if (filtros.categoria_id !== undefined) {
     condicoes.push("i.categoria_id = ?");
     params.push(filtros.categoria_id);
+  }
+  if (filtros.entrega) {
+    const existe = "EXISTS (SELECT 1 FROM compras_insumo p WHERE p.insumo_id = i.id AND p.entregue = 0)";
+    condicoes.push(filtros.entrega === "pendente" ? existe : `NOT ${existe}`);
   }
   if (filtros.ativo !== undefined) {
     condicoes.push("i.ativo = ?");

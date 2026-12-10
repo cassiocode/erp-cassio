@@ -259,4 +259,17 @@ describe("compra pendente de entrega", () => {
     const { id } = criarInsumo(novo());
     expect(listarCompras(id)[0]).toMatchObject({ entregue: 1, data_entrega: "2026-11-01", data_prevista_entrega: null });
   });
+
+  it("filtra a lista por entrega pendente ou realizada", () => {
+    const { id: comPendente } = criarInsumo(novo());
+    registrarCompra(comPendente, compra({ quantidade: 6, entregue: false, data_prevista_entrega: "2026-11-30" }));
+    criarInsumo(novo({ nome: "Caixa para caneca" }));
+    const chegou = criarInsumo(novo({ nome: "Laço", entregue: false, data_prevista_entrega: "2026-11-30" }));
+    marcarCompraEntregue(listarCompras(chegou.id)[0].id, "2026-11-28");
+
+    const nomes = (entrega: "pendente" | "realizada") => listarInsumos({ entrega }).map((i) => i.nome);
+    expect(nomes("pendente")).toEqual(["Caneca branca 325ml"]);
+    expect(nomes("realizada")).toEqual(["Caixa para caneca", "Laço"]);
+    expect(listarInsumos()).toHaveLength(3);
+  });
 });
