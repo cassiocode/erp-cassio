@@ -146,9 +146,16 @@ export default async function VendasPage({ searchParams }: { searchParams: Promi
                     {atrasada && <div className="text-xs">atrasada</div>}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">{formatarData(v.data_venda)}</td>
-                  <td className="px-3 py-2">
-                    {v.cliente ?? <span className="text-gray-400">—</span>}
-                    {v.observacao && <div className="text-xs text-gray-500">{v.observacao}</div>}
+                  {/* Texto longo corta em 200px com "..."; o texto completo aparece ao passar o mouse */}
+                  <td className="max-w-[200px] px-3 py-2">
+                    <div className="truncate" title={v.cliente ?? undefined}>
+                      {v.cliente ?? <span className="text-gray-400">—</span>}
+                    </div>
+                    {v.observacao && (
+                      <div className="truncate text-xs text-gray-500" title={v.observacao}>
+                        {v.observacao}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2">{v.kits_resumo ?? "Avulsa"}</td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
