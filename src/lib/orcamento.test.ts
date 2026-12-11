@@ -54,6 +54,12 @@ describe("orçamento", () => {
     );
   });
 
+  it("acima de 6 itens pede 50% do valor final como garantia; com 6, não", () => {
+    const sete = textoOrcamento([{ ...branca, quantidade: 7 }], 10, 18000);
+    expect(sete).toContain("Valor Final: R$ 180,00\n\nGarantia do pedido (50% do valor): R$ 90,00\n\nCHAVE PIX");
+    expect(textoOrcamento([{ ...branca, quantidade: 6 }], 10)).not.toContain("Garantia");
+  });
+
   it("valor final igual ao subtotal: sem linhas de desconto", () => {
     expect(textoOrcamento([{ ...branca, quantidade: 2 }], 5, 5980)).toBe(
       "2 Canecas Brancas: R$ 59,80\n\nValor Final: R$ 59,80\n\nCHAVE PIX CNPJ: 69794994000161",
