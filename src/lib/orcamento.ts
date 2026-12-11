@@ -4,7 +4,7 @@ import { formatarReais } from "./dinheiro";
 /** Vai no fim de todo orçamento, abaixo do valor final. */
 export const CHAVE_PIX = "CHAVE PIX CNPJ: 69794994000161";
 
-/** Pedido com mais que isso de itens pede 50% do valor final como garantia (sinal). */
+/** Pedido a partir dessa quantidade de itens pede 50% do valor final como garantia (sinal). */
 export const ITENS_PARA_GARANTIA = 6;
 
 export interface LinhaOrcamento {
@@ -37,7 +37,7 @@ export function nomeNoOrcamento(nome: string, quantidade: number): string {
 /**
  * Texto do orçamento para mandar ao cliente. Só entram os produtos com quantidade; desconto e subtotal só
  * aparecem quando há desconto. Com `valorFinalCentavos` (arredondamento à mão, ex.: R$ 55,20 -> R$ 55,00),
- * o desconto passa a ser a diferença entre o subtotal e esse valor. Acima de 6 itens, pede 50% de garantia.
+ * o desconto passa a ser a diferença entre o subtotal e esse valor. Com 6 itens ou mais, pede 50% de garantia.
  */
 export function textoOrcamento(
   linhas: LinhaOrcamento[],
@@ -60,7 +60,7 @@ export function textoOrcamento(
   const final = subtotal - desconto;
   partes.push(`Valor Final: ${reais(final)}`);
   const itens = comQtd.reduce((s, l) => s + l.quantidade, 0);
-  if (itens > ITENS_PARA_GARANTIA) {
+  if (itens >= ITENS_PARA_GARANTIA) {
     partes.push(`Garantia do pedido (50% do valor): ${reais(Math.round(final / 2))}`);
   }
   partes.push(CHAVE_PIX);
