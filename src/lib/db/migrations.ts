@@ -393,6 +393,22 @@ const migrations: Migration[] = [
       CREATE INDEX idx_compras_insumo_pendentes ON compras_insumo (entregue, data_prevista_entrega);
     `,
   },
+  {
+    versao: 16,
+    nome: "rendimento_do_item_do_kit",
+    sql: `
+      -- Quantas canecas cada unidade do item atende: numa folha de papel de sublimação cabem 2 canecas
+      -- (2 canecas = 1 folha, 3 = 2, 5 = 3); a squeeze usa 1 folha inteira. Kits com o mesmo rendimento
+      -- dividem as folhas (1 branca + 1 preta = 1 folha).
+      ALTER TABLE kit_itens ADD COLUMN rendimento INTEGER NOT NULL DEFAULT 1 CHECK (rendimento >= 1);
+      UPDATE kit_itens SET rendimento = 2
+       WHERE categoria_id IN (SELECT id FROM categorias WHERE lower(nome) LIKE 'papel%sublima%')
+         AND kit_id IN (SELECT id FROM kits WHERE lower(nome) LIKE 'caneca%');
+      INSERT OR IGNORE INTO kit_itens (kit_id, categoria_id, quantidade, rendimento)
+        SELECT k.id, c.id, 1, 1 FROM kits k, categorias c
+         WHERE lower(k.nome) LIKE '%squeeze%' AND lower(c.nome) LIKE 'papel%sublima%';
+    `,
+  },
 ];
 
 /** Aplica as migrations pendentes. `ateVersao` existe só para testar a migração passo a passo. */

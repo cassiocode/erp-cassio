@@ -26,6 +26,12 @@ export const kitSchema = z
             .number({ error: "A quantidade deve ser um número" })
             .int("A quantidade deve ser um número inteiro")
             .min(1, "A quantidade deve ser pelo menos 1"),
+          // Canecas que cada unidade atende (papel de sublimação: 2 por folha). Ausente = 1.
+          rendimento: z.coerce
+            .number({ error: "O rendimento deve ser um número" })
+            .int("O rendimento deve ser um número inteiro")
+            .min(1, "O rendimento deve ser pelo menos 1")
+            .default(1),
         }),
         { error: "Informe os itens do kit" },
       )

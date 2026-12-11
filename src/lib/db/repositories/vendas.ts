@@ -8,6 +8,7 @@ export interface ItemKit {
   categoria_id: number;
   nome: string; // nome da categoria
   quantidade: number;
+  rendimento: number; // canecas que cada unidade atende (papel: 2 por folha)
 }
 
 export interface Kit {
@@ -116,7 +117,7 @@ export class StatusInvalidoError extends Error {
 export function listarKits(): Kit[] {
   const db = getDb();
   const itens = db.prepare(
-    `SELECT ki.categoria_id, c.nome, ki.quantidade
+    `SELECT ki.categoria_id, c.nome, ki.quantidade, ki.rendimento
        FROM kit_itens ki JOIN categorias c ON c.id = ki.categoria_id
       WHERE ki.kit_id = ? ORDER BY c.nome COLLATE NOCASE`,
   );

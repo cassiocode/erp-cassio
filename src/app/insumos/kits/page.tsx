@@ -34,7 +34,7 @@ export default function PadraoVendaPage() {
             nome: k.nome,
             preco_venda_centavos: k.preco_venda_centavos,
             ativo: k.ativo,
-            itens: k.itens.map(({ categoria_id, quantidade }) => ({ categoria_id, quantidade })),
+            itens: k.itens.map(({ categoria_id, quantidade, rendimento }) => ({ categoria_id, quantidade, rendimento })),
           }}
           categorias={categorias}
         />

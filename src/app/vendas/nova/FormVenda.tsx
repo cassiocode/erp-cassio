@@ -7,12 +7,14 @@ import { buscarFaltas, chaveMaterial, textoAlertaFaltas } from "@/lib/alertas";
 import { formatarData, hojeISO } from "@/lib/datas";
 import { descontoProgressivo, lerPercentual, valorDesconto } from "@/lib/descontos";
 import { centavosParaTexto, formatarReais, paraCentavos } from "@/lib/dinheiro";
+import { quantidadesDosKits } from "@/lib/kits";
 
 export interface KitOpcao {
   id: number;
   nome: string;
   preco_venda_centavos: number;
-  itens: { categoria_id: number; nome: string; quantidade: number }[]; // categorias que o kit pede
+  // categorias que o kit pede; rendimento = canecas por unidade (papel: 1 folha a cada 2 canecas)
+  itens: { categoria_id: number; nome: string; quantidade: number; rendimento: number }[];
 }
 
 export interface InsumoOpcao {
@@ -127,7 +129,9 @@ export default function FormVenda({
   const [itens, setItens] = useState<Item[]>(() =>
     venda
       ? venda.itens.map((i) => ({ insumo_id: i.insumo_id, quantidade: String(i.quantidade) }))
-      : (kitInicial?.itens ?? []).reduce<Item[]>((lista, ki) => somarCategoria(lista, ki.categoria_id, ki.quantidade), []),
+      : kitInicial
+        ? [...quantidadesDosKits(kits, { [kitInicial.id]: 1 })].reduce<Item[]>((lista, [cat, n]) => somarCategoria(lista, cat, n), [])
+        : [],
   );
   // Desconto: automático (progressivo) até você digitar outro valor ou tirar
   const canecasIniciais = venda ? venda.kits.reduce((s, k) => s + k.quantidade, 0) : kitInicial ? 1 : 0;
@@ -219,15 +223,26 @@ export default function FormVenda({
   const mudarItens = (lista: Item[]) => aplicar({ lista });
 
   /**
-   * Muda a quantidade de canecas de um kit: as categorias do kit acompanham (caneca, caixa, papel). Cada
-   * categoria usa o insumo que já está na venda ou, se não tiver, o de maior estoque.
+   * Muda a quantidade de canecas de um kit: as categorias dos kits acompanham (caneca, caixa, papel). O papel
+   * vai 1 folha a cada 2 canecas (2 = 1, 3 = 2), somando brancas e pretas. Soma ou tira só a diferença, então
+   * o que você mudou à mão nos itens continua. Cada categoria usa o insumo que já está na venda ou, se não
+   * tiver, o de maior estoque.
    */
   function mudarQtdKit(kit: KitOpcao, novaQtd: number) {
     const qtd = Math.max(0, Math.floor(novaQtd) || 0);
-    const delta = qtd - (qtdKits[kit.id] ?? 0);
-    if (delta === 0) return;
-    const lista = kit.itens.reduce((l, ki) => somarCategoria(l, ki.categoria_id, ki.quantidade * delta), itens);
-    aplicar({ q: { ...qtdKits, [kit.id]: qtd }, lista });
+    if (qtd === (qtdKits[kit.id] ?? 0)) return;
+    const q = { ...qtdKits, [kit.id]: qtd };
+    const antes = quantidadesDosKits(kits, qtdKits);
+    const depois = quantidadesDosKits(kits, q);
+    const categorias = new Set([...antes.keys(), ...depois.keys()]);
+    const lista = [...categorias].reduce(
+      (l, cat) => {
+        const diferenca = (depois.get(cat) ?? 0) - (antes.get(cat) ?? 0);
+        return diferenca === 0 ? l : somarCategoria(l, cat, diferenca);
+      },
+      itens,
+    );
+    aplicar({ q, lista });
   }
 
   /** Troca o insumo da linha por outro da mesma categoria (ex.: caneca preta Top -> Trix). */

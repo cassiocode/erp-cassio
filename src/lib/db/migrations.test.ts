@@ -65,7 +65,7 @@ describe("migrations", () => {
     rodarMigrations(db);
     rodarMigrations(db);
     const versoes = db.prepare("SELECT versao FROM schema_migrations ORDER BY versao").all().map((v) => v.versao);
-    expect(versoes).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(versoes).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 
   it("migration 5 liga os kits padrão aos insumos ativos pelo nome", () => {
@@ -142,6 +142,33 @@ describe("migrations", () => {
       { kit: "Caneca branca", insumo: "Papel Sublimação Fundo Rosa - Jojo", quantidade: 1 },
       { kit: "Caneca preta", insumo: "Papel Sublimação Fundo Rosa - Jojo", quantidade: 1 },
     ]);
+  });
+
+  it("migration 16: papel das canecas rende 2 por folha; a squeeze ganha 1 folha cada", () => {
+    const db = new DatabaseSync(":memory:");
+    rodarMigrations(db, 15);
+    const cat = (nome: string) => Number(db.prepare("SELECT id FROM categorias WHERE nome = ?").get(nome)?.id);
+    const kit = (nome: string) => Number(db.prepare("SELECT id FROM kits WHERE nome = ?").get(nome)?.id);
+    db.prepare("INSERT INTO categorias (nome, ativo, criado_em, atualizado_em) VALUES (?, 1, 'x', 'x')").run("Papel de sublimação");
+    db.prepare("INSERT INTO kits (nome, preco_venda_centavos, ordem, ativo) VALUES ('Squeeze Branca', 5990, 9, 1)").run();
+    const ligar = db.prepare("INSERT INTO kit_itens (kit_id, categoria_id, quantidade) VALUES (?, ?, 1)");
+    ligar.run(kit("Caneca branca"), cat("Papel de sublimação"));
+    ligar.run(kit("Caneca preta"), cat("Papel de sublimação"));
+
+    rodarMigrations(db);
+
+    const papel = db
+      .prepare("SELECT k.nome, ki.quantidade, ki.rendimento FROM kit_itens ki JOIN kits k ON k.id = ki.kit_id WHERE ki.categoria_id = ? ORDER BY k.nome")
+      .all(cat("Papel de sublimação"))
+      .map((l) => [l.nome, l.quantidade, l.rendimento]);
+    expect(papel).toEqual([
+      ["Caneca branca", 1, 2],
+      ["Caneca preta", 1, 2],
+      ["Squeeze Branca", 1, 1],
+    ]);
+    // Os outros itens continuam 1 por caneca
+    const outros = db.prepare("SELECT DISTINCT rendimento FROM kit_itens WHERE categoria_id <> ?").all(cat("Papel de sublimação"));
+    expect(outros.map((l) => l.rendimento)).toEqual([1]);
   });
 
   it("migrations 13 e 14 categorizam os insumos pelo nome e ligam os kits às categorias", () => {

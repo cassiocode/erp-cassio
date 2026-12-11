@@ -23,8 +23,8 @@ beforeEach(() => {
     preco_venda_centavos: 3490,
     ativo: true,
     itens: [
-      { categoria_id: caneca, quantidade: 1 },
-      { categoria_id: caixa, quantidade: 1 },
+      { categoria_id: caneca, quantidade: 1, rendimento: 1 },
+      { categoria_id: caixa, quantidade: 1, rendimento: 1 },
     ],
   })!.id;
 });
@@ -42,9 +42,9 @@ describe("padrão da venda (kits)", () => {
       preco_venda_centavos: 3990,
       ativo: true,
       itens: [
-        { categoria_id: caneca, quantidade: 1 },
-        { categoria_id: papel, quantidade: 1 },
-        { categoria_id: papel, quantidade: 1 },
+        { categoria_id: caneca, quantidade: 1, rendimento: 1 },
+        { categoria_id: papel, quantidade: 1, rendimento: 1 },
+        { categoria_id: papel, quantidade: 1, rendimento: 1 },
       ],
     })!;
     expect(kit.preco_venda_centavos).toBe(3990);
@@ -54,21 +54,38 @@ describe("padrão da venda (kits)", () => {
     ]);
   });
 
+  it("guarda o rendimento: papel 1 folha a cada 2 canecas", () => {
+    const kit = salvarKit(kitPreta, {
+      nome: "Caneca preta",
+      preco_venda_centavos: 3490,
+      ativo: true,
+      itens: [
+        { categoria_id: caneca, quantidade: 1, rendimento: 1 },
+        { categoria_id: papel, quantidade: 1, rendimento: 2 },
+      ],
+    })!;
+    expect(kit.itens.map((i) => [i.categoria_nome, i.quantidade, i.rendimento])).toEqual([
+      ["Caneca Cor Preta c/ Tarja Branca", 1, 1],
+      ["Papel de sublimação", 1, 2],
+    ]);
+    expect(listarKits()[0].itens.find((i) => i.categoria_id === papel)?.rendimento).toBe(2);
+  });
+
   it("kit fora da venda não aparece na nova venda, mas continua no cadastro", () => {
-    salvarKit(kitPreta, { nome: "Caneca preta", preco_venda_centavos: 3490, ativo: false, itens: [{ categoria_id: caneca, quantidade: 1 }] });
+    salvarKit(kitPreta, { nome: "Caneca preta", preco_venda_centavos: 3490, ativo: false, itens: [{ categoria_id: caneca, quantidade: 1, rendimento: 1 }] });
     expect(listarKits()).toEqual([]);
     expect(listarKitsCadastro().map((k) => [k.nome, k.ativo])).toEqual([["Caneca preta", 0]]);
   });
 
   it("novo kit vai para o fim da lista", () => {
-    salvarKit(null, { nome: "Caneca mágica", preco_venda_centavos: 4990, ativo: true, itens: [{ categoria_id: caixa, quantidade: 1 }] });
+    salvarKit(null, { nome: "Caneca mágica", preco_venda_centavos: 4990, ativo: true, itens: [{ categoria_id: caixa, quantidade: 1, rendimento: 1 }] });
     expect(listarKits().map((k) => k.nome)).toEqual(["Caneca preta", "Caneca mágica"]);
   });
 
   it("recusa nome repetido (sem diferenciar maiúsculas) e categoria inexistente", () => {
-    const dados = { preco_venda_centavos: 100, ativo: true, itens: [{ categoria_id: caneca, quantidade: 1 }] };
+    const dados = { preco_venda_centavos: 100, ativo: true, itens: [{ categoria_id: caneca, quantidade: 1, rendimento: 1 }] };
     expect(() => salvarKit(null, { ...dados, nome: "CANECA PRETA" })).toThrow(NomeDuplicadoError);
-    expect(() => salvarKit(null, { ...dados, nome: "Outro", itens: [{ categoria_id: 9999, quantidade: 1 }] })).toThrow(CategoriaInvalidaError);
+    expect(() => salvarKit(null, { ...dados, nome: "Outro", itens: [{ categoria_id: 9999, quantidade: 1, rendimento: 1 }] })).toThrow(CategoriaInvalidaError);
     expect(salvarKit(9999, { ...dados, nome: "X" })).toBeNull();
   });
 });

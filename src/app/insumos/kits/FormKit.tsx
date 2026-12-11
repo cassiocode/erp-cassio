@@ -15,12 +15,13 @@ export interface KitEmEdicao {
   nome: string;
   preco_venda_centavos: number;
   ativo: number;
-  itens: { categoria_id: number; quantidade: number }[];
+  itens: { categoria_id: number; quantidade: number; rendimento: number }[];
 }
 
 interface Linha {
   categoria_id: number;
   quantidade: string;
+  rendimento: string; // canecas por unidade (papel: 2 por folha)
 }
 
 const campo =
@@ -36,7 +37,11 @@ export default function FormKit({ kit, categorias }: { kit?: KitEmEdicao; catego
   const [preco, setPreco] = useState(kit ? centavosParaTexto(kit.preco_venda_centavos) : "");
   const [ativo, setAtivo] = useState(kit ? kit.ativo === 1 : true);
   const [linhas, setLinhas] = useState<Linha[]>(
-    (kit?.itens ?? []).map((i) => ({ categoria_id: i.categoria_id, quantidade: String(i.quantidade) })),
+    (kit?.itens ?? []).map((i) => ({
+      categoria_id: i.categoria_id,
+      quantidade: String(i.quantidade),
+      rendimento: String(i.rendimento),
+    })),
   );
   const [nova, setNova] = useState("");
   const [erros, setErros] = useState<Record<string, string>>({});
@@ -50,7 +55,7 @@ export default function FormKit({ kit, categorias }: { kit?: KitEmEdicao; catego
   function adicionar() {
     const id = Number(nova);
     if (!id) return;
-    setLinhas([...linhas, { categoria_id: id, quantidade: "1" }]);
+    setLinhas([...linhas, { categoria_id: id, quantidade: "1", rendimento: "1" }]);
     setNova("");
     setSalvo(false);
   }
@@ -133,6 +138,9 @@ export default function FormKit({ kit, categorias }: { kit?: KitEmEdicao; catego
               <tr>
                 <th className="px-3 py-2">Categoria</th>
                 <th className="w-28 px-3 py-2">Qtd.</th>
+                <th className="w-40 px-3 py-2" title="Quantas canecas cada unidade atende. Ex.: numa folha de papel cabem 2 canecas.">
+                  A cada (canecas)
+                </th>
                 <th className="px-3 py-2 text-right">Estoque somado</th>
                 <th className="px-3 py-2" />
               </tr>
@@ -140,7 +148,7 @@ export default function FormKit({ kit, categorias }: { kit?: KitEmEdicao; catego
             <tbody>
               {linhas.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-3 py-4 text-center text-gray-500">
+                  <td colSpan={5} className="px-3 py-4 text-center text-gray-500">
                     Nenhuma categoria. Adicione abaixo (ex.: caneca, caixa, papel).
                   </td>
                 </tr>
@@ -162,6 +170,24 @@ export default function FormKit({ kit, categorias }: { kit?: KitEmEdicao; catego
                         aria-label={`Quantidade de ${c?.nome ?? "categoria"}`}
                         className="w-20 rounded border border-gray-300 px-2 py-1"
                       />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={l.rendimento}
+                        onChange={(e) =>
+                          setLinhas(linhas.map((x) => (x.categoria_id === l.categoria_id ? { ...x, rendimento: e.target.value } : x)))
+                        }
+                        aria-label={`${c?.nome ?? "Categoria"}: canecas por unidade`}
+                        className="w-20 rounded border border-gray-300 px-2 py-1"
+                      />
+                      {Number(l.rendimento) > 1 && (
+                        <div className="mt-1 text-xs text-gray-500">
+                          {l.quantidade || "?"} a cada {l.rendimento} canecas (arredonda para cima)
+                        </div>
+                      )}
                     </td>
                     <td className={`px-3 py-2 text-right ${c && c.estoque_total <= 0 ? "font-medium text-red-600" : "text-gray-600"}`}>
                       {c?.estoque_total ?? "—"}
@@ -204,7 +230,9 @@ export default function FormKit({ kit, categorias }: { kit?: KitEmEdicao; catego
           </button>
         </div>
         <p className="mt-1 text-xs text-gray-500">
-          Na venda, cada categoria usa o insumo de maior estoque dela (dá para trocar na linha).
+          Na venda, cada categoria usa o insumo de maior estoque dela (dá para trocar na linha). "A cada": 1 = uma por
+          caneca; 2 = uma a cada 2 canecas (papel de sublimação: 1 folha para 2 canecas, 3 canecas = 2 folhas). Kits com o
+          mesmo valor dividem (1 branca + 1 preta = 1 folha).
         </p>
       </div>
 

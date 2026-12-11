@@ -13,14 +13,15 @@ export interface KitCadastro {
   preco_venda_centavos: number;
   ordem: number;
   ativo: number; // 1 = aparece na nova venda
-  itens: { categoria_id: number; categoria_nome: string; quantidade: number }[];
+  itens: { categoria_id: number; categoria_nome: string; quantidade: number; rendimento: number }[];
 }
 
 export interface DadosKit {
   nome: string;
   preco_venda_centavos: number;
   ativo: boolean;
-  itens: { categoria_id: number; quantidade: number }[];
+  /** rendimento = canecas que cada unidade atende (papel de sublimação: 1 folha a cada 2 canecas) */
+  itens: { categoria_id: number; quantidade: number; rendimento: number }[];
 }
 
 /** Categoria do kit que não existe. */
@@ -37,7 +38,7 @@ const MENSAGEM_DUPLICADO = "Já existe um kit com este nome";
 export function listarKitsCadastro(): KitCadastro[] {
   const db = getDb();
   const itens = db.prepare(
-    `SELECT ki.categoria_id, c.nome AS categoria_nome, ki.quantidade
+    `SELECT ki.categoria_id, c.nome AS categoria_nome, ki.quantidade, ki.rendimento
        FROM kit_itens ki JOIN categorias c ON c.id = ki.categoria_id
       WHERE ki.kit_id = ? ORDER BY c.nome COLLATE NOCASE`,
   );
@@ -54,13 +55,14 @@ export function buscarKitCadastro(id: number): KitCadastro | null {
   return listarKitsCadastro().find((k) => k.id === id) ?? null;
 }
 
-/** Junta categorias repetidas somando as quantidades. */
+/** Junta categorias repetidas somando as quantidades (fica o rendimento da primeira). */
 function juntar(itens: DadosKit["itens"]): DadosKit["itens"] {
-  const porCategoria = new Map<number, number>();
-  for (const { categoria_id, quantidade } of itens) {
-    porCategoria.set(categoria_id, (porCategoria.get(categoria_id) ?? 0) + quantidade);
+  const porCategoria = new Map<number, DadosKit["itens"][number]>();
+  for (const item of itens) {
+    const atual = porCategoria.get(item.categoria_id);
+    porCategoria.set(item.categoria_id, atual ? { ...atual, quantidade: atual.quantidade + item.quantidade } : { ...item });
   }
-  return [...porCategoria].map(([categoria_id, quantidade]) => ({ categoria_id, quantidade }));
+  return [...porCategoria.values()];
 }
 
 /** Cria (id = null) ou altera o kit e troca as categorias dele. Null se o kit não existe. */
@@ -97,8 +99,8 @@ export function salvarKit(id: number | null, dados: DadosKit): KitCadastro | nul
           .run(dados.nome, dados.preco_venda_centavos, ordem, dados.ativo ? 1 : 0);
         kId = Number(r.lastInsertRowid);
       }
-      const inserir = db.prepare("INSERT INTO kit_itens (kit_id, categoria_id, quantidade) VALUES (?, ?, ?)");
-      for (const item of itens) inserir.run(kId, item.categoria_id, item.quantidade);
+      const inserir = db.prepare("INSERT INTO kit_itens (kit_id, categoria_id, quantidade, rendimento) VALUES (?, ?, ?, ?)");
+      for (const item of itens) inserir.run(kId, item.categoria_id, item.quantidade, item.rendimento);
       return kId;
     });
     return buscarKitCadastro(kitId);
