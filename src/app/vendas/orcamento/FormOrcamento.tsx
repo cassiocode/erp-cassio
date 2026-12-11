@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { descontoProgressivo, lerPercentual } from "@/lib/descontos";
-import { formatarReais } from "@/lib/dinheiro";
+import { descontoProgressivo, lerPercentual, valorDesconto } from "@/lib/descontos";
+import { centavosParaTexto, formatarReais, paraCentavos } from "@/lib/dinheiro";
 import { textoOrcamento } from "@/lib/orcamento";
 
 interface KitOrcamento {
@@ -15,12 +15,14 @@ const textoPercentual = (n: number) => String(n).replace(".", ",");
 
 /**
  * Orçamento: quantidade de cada caneca e desconto (automático como na nova venda: 3+ = 5%, 6+ = 10%,
- * ou digitado). A mensagem é montada na hora, pronta para copiar.
+ * ou digitado). O valor final pode ser digitado para arredondar (55,20 -> 55): o desconto da mensagem vira a
+ * diferença. A mensagem é montada na hora, pronta para copiar.
  */
 export default function FormOrcamento({ kits }: { kits: KitOrcamento[] }) {
   const [qtd, setQtd] = useState<Record<number, number>>(() => (kits[0] ? { [kits[0].id]: 1 } : {}));
   const [descontoTexto, setDescontoTexto] = useState("0");
   const [descontoManual, setDescontoManual] = useState(false);
+  const [valorFinalTexto, setValorFinalTexto] = useState(""); // vazio = calculado pelo desconto
   const [copiado, setCopiado] = useState(false);
 
   const canecas = Object.values(qtd).reduce((s, n) => s + n, 0);
@@ -28,16 +30,28 @@ export default function FormOrcamento({ kits }: { kits: KitOrcamento[] }) {
   const desconto = descontoManual ? descontoTexto : textoPercentual(descontoAuto);
   const descontoPct = lerPercentual(desconto);
 
+  const subtotal = kits.reduce((s, k) => s + (qtd[k.id] ?? 0) * k.preco_venda_centavos, 0);
+  const calculado = subtotal - valorDesconto(subtotal, descontoPct ?? 0);
+  const valorFinalDigitado = valorFinalTexto.trim() === "" ? null : paraCentavos(valorFinalTexto);
+  const valorFinalInvalido = valorFinalTexto.trim() !== "" && valorFinalDigitado === null;
+  const valorFinalAcima = valorFinalDigitado !== null && valorFinalDigitado > subtotal;
+  // Desconto que o valor digitado representa sobre o subtotal, só para conferência
+  const pctEquivalente =
+    valorFinalDigitado !== null && subtotal > 0 ? Math.round(((subtotal - valorFinalDigitado) / subtotal) * 1000) / 10 : null;
+
   const texto =
-    canecas > 0 && descontoPct !== null
+    canecas > 0 && descontoPct !== null && !valorFinalInvalido
       ? textoOrcamento(
           kits.map((k) => ({ nome: k.nome, quantidade: qtd[k.id] ?? 0, preco_unitario_centavos: k.preco_venda_centavos })),
           descontoPct,
+          valorFinalDigitado,
         )
       : "";
 
+  // Mudou canecas ou desconto: o valor arredondado deixa de valer, volta para o calculado
   function mudarQtd(kitId: number, valor: number) {
     setQtd({ ...qtd, [kitId]: Math.max(0, Math.floor(valor) || 0) });
+    setValorFinalTexto("");
     setCopiado(false);
   }
 
@@ -113,6 +127,7 @@ export default function FormOrcamento({ kits }: { kits: KitOrcamento[] }) {
               onChange={(e) => {
                 setDescontoManual(true);
                 setDescontoTexto(e.target.value);
+                setValorFinalTexto("");
                 setCopiado(false);
               }}
               inputMode="decimal"
@@ -121,7 +136,10 @@ export default function FormOrcamento({ kits }: { kits: KitOrcamento[] }) {
           </label>
           <button
             type="button"
-            onClick={() => setDescontoManual(false)}
+            onClick={() => {
+              setDescontoManual(false);
+              setValorFinalTexto("");
+            }}
             disabled={!descontoManual}
             className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 disabled:opacity-40"
           >
@@ -132,6 +150,7 @@ export default function FormOrcamento({ kits }: { kits: KitOrcamento[] }) {
             onClick={() => {
               setDescontoManual(true);
               setDescontoTexto("0");
+              setValorFinalTexto("");
             }}
             disabled={descontoPct === 0}
             className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 disabled:opacity-40"
@@ -144,6 +163,42 @@ export default function FormOrcamento({ kits }: { kits: KitOrcamento[] }) {
           {canecas} caneca{canecas === 1 ? "" : "s"} · automático: 3+ = 5%, 6+ = 10%
           {descontoManual ? " · desconto digitado" : ""}
         </p>
+
+        <div className="border-t border-gray-200 pt-4 text-sm">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="mb-1 block font-medium">Valor final (R$)</span>
+              <input
+                value={valorFinalTexto}
+                onChange={(e) => {
+                  setValorFinalTexto(e.target.value);
+                  setCopiado(false);
+                }}
+                placeholder={centavosParaTexto(calculado)}
+                inputMode="decimal"
+                className="w-32 rounded border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setValorFinalTexto("")}
+              disabled={valorFinalTexto === ""}
+              className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-50 disabled:opacity-40"
+            >
+              Usar calculado ({formatarReais(calculado)})
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-gray-500">
+            Opcional, para arredondar (ex.: 55,20 → 55). Vazio = calculado pelo desconto.
+            {pctEquivalente !== null && pctEquivalente > 0 && ` Equivale a ${textoPercentual(pctEquivalente)}% de desconto.`}
+          </p>
+          {valorFinalInvalido && <p className="mt-1 text-xs text-red-600">Digite um valor como 55 ou 55,90.</p>}
+          {valorFinalAcima && (
+            <p className="mt-1 text-xs text-amber-700">
+              O valor final está acima do subtotal ({formatarReais(subtotal)}): a mensagem sai sem desconto.
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="space-y-3 rounded border border-gray-200 bg-white p-5">

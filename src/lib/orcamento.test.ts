@@ -29,6 +29,8 @@ describe("orçamento", () => {
         "Subtotal: R$ 189,40",
         "",
         "Valor Final: R$ 170,46",
+        "",
+        "CHAVE PIX CNPJ: 69794994000161",
       ].join("\n"),
     );
   });
@@ -41,6 +43,20 @@ describe("orçamento", () => {
       ],
       0,
     );
-    expect(texto).toBe("2 Canecas Brancas: R$ 59,80\n\nValor Final: R$ 59,80");
+    expect(texto).toBe("2 Canecas Brancas: R$ 59,80\n\nValor Final: R$ 59,80\n\nCHAVE PIX CNPJ: 69794994000161");
+  });
+
+  it("valor final digitado: o desconto vira a diferença para o subtotal", () => {
+    // 2 brancas = 59,80; com 5% daria 56,81; arredondado para 55,00
+    const texto = textoOrcamento([{ ...branca, quantidade: 2 }], 5, 5500);
+    expect(texto).toBe(
+      "2 Canecas Brancas: R$ 59,80\n\nTotal desconto: R$ 4,80\n\nSubtotal: R$ 59,80\n\nValor Final: R$ 55,00\n\nCHAVE PIX CNPJ: 69794994000161",
+    );
+  });
+
+  it("valor final igual ao subtotal: sem linhas de desconto", () => {
+    expect(textoOrcamento([{ ...branca, quantidade: 2 }], 5, 5980)).toBe(
+      "2 Canecas Brancas: R$ 59,80\n\nValor Final: R$ 59,80\n\nCHAVE PIX CNPJ: 69794994000161",
+    );
   });
 });

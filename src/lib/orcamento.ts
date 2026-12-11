@@ -1,6 +1,9 @@
 import { valorDesconto } from "./descontos";
 import { formatarReais } from "./dinheiro";
 
+/** Vai no fim de todo orçamento, abaixo do valor final. */
+export const CHAVE_PIX = "CHAVE PIX CNPJ: 69794994000161";
+
 export interface LinhaOrcamento {
   nome: string; // nome do kit, ex.: "Caneca branca"
   quantidade: number;
@@ -30,12 +33,17 @@ export function nomeNoOrcamento(nome: string, quantidade: number): string {
 
 /**
  * Texto do orçamento para mandar ao cliente. Só entram os produtos com quantidade; desconto e subtotal só
- * aparecem quando há desconto.
+ * aparecem quando há desconto. Com `valorFinalCentavos` (arredondamento à mão, ex.: R$ 55,20 -> R$ 55,00),
+ * o desconto passa a ser a diferença entre o subtotal e esse valor.
  */
-export function textoOrcamento(linhas: LinhaOrcamento[], descontoPercentual: number): string {
+export function textoOrcamento(
+  linhas: LinhaOrcamento[],
+  descontoPercentual: number,
+  valorFinalCentavos: number | null = null,
+): string {
   const comQtd = linhas.filter((l) => l.quantidade > 0);
   const subtotal = comQtd.reduce((s, l) => s + l.quantidade * l.preco_unitario_centavos, 0);
-  const desconto = valorDesconto(subtotal, descontoPercentual);
+  const desconto = valorFinalCentavos === null ? valorDesconto(subtotal, descontoPercentual) : subtotal - valorFinalCentavos;
 
   const partes = [
     comQtd
@@ -47,5 +55,6 @@ export function textoOrcamento(linhas: LinhaOrcamento[], descontoPercentual: num
     partes.push(`Subtotal: ${reais(subtotal)}`);
   }
   partes.push(`Valor Final: ${reais(subtotal - desconto)}`);
+  partes.push(CHAVE_PIX);
   return partes.join("\n\n");
 }
