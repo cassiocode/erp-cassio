@@ -104,7 +104,7 @@ export default async function InsumosPage({ searchParams }: { searchParams: Sear
               <th className="px-3 py-2 text-right">Comprados</th>
               <th className="px-3 py-2 text-right">Em estoque</th>
               <th className="px-3 py-2">Entrega</th>
-              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2 text-center">Status</th>
               <th className="px-3 py-2 text-right">Ações</th>
             </tr>
           </thead>
@@ -118,9 +118,14 @@ export default async function InsumosPage({ searchParams }: { searchParams: Sear
             )}
             {insumos.map((i) => (
               <tr key={i.id} className={`border-b border-gray-100 ${i.ativo ? "" : "text-gray-400"}`}>
-                <td className="px-3 py-2">
+                {/* Observação (às vezes um link enorme) corta com "..." para a tabela não rolar */}
+                <td className="max-w-[240px] px-3 py-2">
                   <div className="font-medium">{i.nome}</div>
-                  {i.observacao && <div className="text-xs text-gray-500">{i.observacao}</div>}
+                  {i.observacao && (
+                    <div className="truncate text-xs text-gray-500" title={i.observacao}>
+                      {i.observacao}
+                    </div>
+                  )}
                 </td>
                 <td className="px-3 py-2">
                   {i.categoria_nome ?? <span className="font-medium text-red-600">Sem categoria</span>}
@@ -151,7 +156,7 @@ export default async function InsumosPage({ searchParams }: { searchParams: Sear
                 >
                   {i.quantidade_estoque}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2">
+                <td className="px-3 py-2">
                   {i.quantidade_pendente > 0 ? (
                     <Link href={`/insumos/${i.id}/compras`} className="block hover:underline">
                       <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Pendente</span>
@@ -164,13 +169,14 @@ export default async function InsumosPage({ searchParams }: { searchParams: Sear
                     <span className="text-xs text-gray-500">Realizada</span>
                   )}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2 text-center">
+                  {/* Só o ícone, para a coluna ficar estreita */}
                   <span
-                    className={`rounded px-2 py-0.5 text-xs ${
-                      i.ativo ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-600"
-                    }`}
+                    title={i.ativo ? "Ativo" : "Inativo"}
+                    aria-label={i.ativo ? "Ativo" : "Inativo"}
+                    className={`text-base font-bold ${i.ativo ? "text-green-600" : "text-red-600"}`}
                   >
-                    {i.ativo ? "Ativo" : "Inativo"}
+                    {i.ativo ? "✓" : "✕"}
                   </span>
                 </td>
                 <td className="px-3 py-2 text-right">
