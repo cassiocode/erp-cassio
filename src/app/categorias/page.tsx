@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listarCategorias } from "@/lib/db/repositories/categorias";
 import BotaoAtivar from "../_components/BotaoAtivar";
+import MenuAcoes from "../_components/MenuAcoes";
 import BotaoRenomear from "./BotaoRenomear";
 import FormCategoria from "./FormCategoria";
 
@@ -67,11 +68,11 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                     {c.ativo ? "Ativa" : "Inativa"}
                   </span>
                 </td>
-                <td className="px-3 py-2">
-                  <div className="flex justify-end gap-3">
+                <td className="px-3 py-2 text-right">
+                  <MenuAcoes rotulo={`Ações de ${c.nome}`}>
                     <BotaoRenomear id={c.id} nome={c.nome} />
                     <BotaoAtivar url={`/api/categorias/${c.id}`} ativo={c.ativo === 1} />
-                  </div>
+                  </MenuAcoes>
                 </td>
               </tr>
             ))}

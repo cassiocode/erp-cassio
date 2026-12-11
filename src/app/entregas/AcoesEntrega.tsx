@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { textoAlertaFaltas, type Falta } from "@/lib/alertas";
 import { hojeISO } from "@/lib/datas";
+import MenuAcoes from "../_components/MenuAcoes";
 
 /**
  * Ações da entrega: Concluir (entregou: a pré-venda vira venda; o estoque já tinha saído) ou Alterar
@@ -99,19 +100,14 @@ export default function AcoesEntrega({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex justify-end gap-3 whitespace-nowrap">
-        <button type="button" onClick={concluir} disabled={ocupado} className="text-green-700 hover:underline disabled:opacity-50">
+      <MenuAcoes rotulo={`Ações da ${descricao}`}>
+        <button type="button" onClick={concluir} disabled={ocupado} className="text-green-700 disabled:opacity-50">
           Concluir
         </button>
-        <button
-          type="button"
-          onClick={() => setAlterando(true)}
-          disabled={ocupado}
-          className="text-blue-700 hover:underline disabled:opacity-50"
-        >
-          Alterar
+        <button type="button" onClick={() => setAlterando(true)} disabled={ocupado} className="text-gray-800 disabled:opacity-50">
+          Alterar data de entrega
         </button>
-      </div>
+      </MenuAcoes>
       {erro && <p className="text-xs text-red-600">{erro}</p>}
     </div>
   );

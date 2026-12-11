@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { buscarFaltas, textoAlertaFaltas, type Falta } from "@/lib/alertas";
+import MenuAcoes from "../_components/MenuAcoes";
 
 type Status = "rascunho" | "pre_venda" | "concluida";
 
@@ -68,18 +69,18 @@ export default function AcoesVenda({
   }
 
   return (
-    <div className="flex justify-end gap-3 whitespace-nowrap">
-      <Link href={`/vendas/${id}/editar`} className="text-blue-700 hover:underline">
+    <MenuAcoes rotulo={`Ações da ${descricao}`}>
+      <Link href={`/vendas/${id}/editar`} className="text-gray-800">
         Editar
       </Link>
       {status !== "concluida" && (
-        <button type="button" onClick={concluir} disabled={ocupado} className="text-green-700 hover:underline disabled:opacity-50">
+        <button type="button" onClick={concluir} disabled={ocupado} className="text-green-700 disabled:opacity-50">
           Concluir
         </button>
       )}
-      <button type="button" onClick={apagar} disabled={ocupado} className="text-red-700 hover:underline disabled:opacity-50">
+      <button type="button" onClick={apagar} disabled={ocupado} className="text-red-700 disabled:opacity-50">
         {status === "rascunho" ? "Apagar" : "Cancelar"}
       </button>
-    </div>
+    </MenuAcoes>
   );
 }

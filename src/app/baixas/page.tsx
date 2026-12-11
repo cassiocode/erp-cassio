@@ -2,6 +2,7 @@ import { formatarData } from "@/lib/datas";
 import { listarBaixas } from "@/lib/db/repositories/baixas";
 import { listarInsumos } from "@/lib/db/repositories/insumos";
 import { formatarReais } from "@/lib/dinheiro";
+import MenuAcoes from "../_components/MenuAcoes";
 import BotaoApagarBaixa from "./BotaoApagarBaixa";
 import FormBaixa from "./FormBaixa";
 
@@ -51,7 +52,9 @@ export default function BaixasPage() {
                 <td className="px-3 py-2 text-right">{formatarReais(b.custo_unitario_centavos)}</td>
                 <td className="px-3 py-2 text-right">{formatarReais(b.custo_total_centavos)}</td>
                 <td className="px-3 py-2 text-right">
-                  <BotaoApagarBaixa id={b.id} descricao={`de ${b.quantidade}× ${b.insumo_nome} (${formatarData(b.data_baixa)})`} />
+                  <MenuAcoes rotulo={`Ações da baixa de ${b.insumo_nome}`}>
+                    <BotaoApagarBaixa id={b.id} descricao={`de ${b.quantidade}× ${b.insumo_nome} (${formatarData(b.data_baixa)})`} />
+                  </MenuAcoes>
                 </td>
               </tr>
             ))}

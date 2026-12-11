@@ -100,16 +100,18 @@ export default async function ComprasInsumoPage({ params }: { params: Promise<{ 
                 </td>
                 <td className="px-3 py-2 text-gray-600">{c.observacao}</td>
                 <td className="px-3 py-2 text-right">
-                  {!c.entregue && (
-                    <div className="mb-1">
-                      <AcoesEntregaCompra id={c.id} quantidade={c.quantidade} dataPrevista={c.data_prevista_entrega} />
-                    </div>
-                  )}
-                  <BotaoApagarCompra
-                    entregue={c.entregue === 1}
+                  <AcoesEntregaCompra
                     id={c.id}
-                    descricao={`de ${formatarData(c.data_compra)} (${c.quantidade} por ${formatarReais(c.valor_pago_centavos)})`}
-                  />
+                    quantidade={c.quantidade}
+                    dataPrevista={c.data_prevista_entrega}
+                    entregue={c.entregue === 1}
+                  >
+                    <BotaoApagarCompra
+                      entregue={c.entregue === 1}
+                      id={c.id}
+                      descricao={`de ${formatarData(c.data_compra)} (${c.quantidade} por ${formatarReais(c.valor_pago_centavos)})`}
+                    />
+                  </AcoesEntregaCompra>
                 </td>
               </tr>
             ))}

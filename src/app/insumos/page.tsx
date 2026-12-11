@@ -5,6 +5,7 @@ import { listarInsumos } from "@/lib/db/repositories/insumos";
 import { formatarData } from "@/lib/datas";
 import { formatarReais } from "@/lib/dinheiro";
 import BotaoAtivar from "../_components/BotaoAtivar";
+import MenuAcoes from "../_components/MenuAcoes";
 
 export const dynamic = "force-dynamic";
 
@@ -172,16 +173,16 @@ export default async function InsumosPage({ searchParams }: { searchParams: Sear
                     {i.ativo ? "Ativo" : "Inativo"}
                   </span>
                 </td>
-                <td className="px-3 py-2">
-                  <div className="flex justify-end gap-3">
-                    <Link href={`/insumos/${i.id}/compras`} className="text-blue-700 hover:underline">
+                <td className="px-3 py-2 text-right">
+                  <MenuAcoes rotulo={`Ações de ${i.nome}`}>
+                    <Link href={`/insumos/${i.id}/compras`} className="text-gray-800">
                       Compras
                     </Link>
-                    <Link href={`/insumos/${i.id}/editar`} className="text-blue-700 hover:underline">
+                    <Link href={`/insumos/${i.id}/editar`} className="text-gray-800">
                       Editar
                     </Link>
                     <BotaoAtivar url={`/api/insumos/${i.id}`} ativo={i.ativo === 1} />
-                  </div>
+                  </MenuAcoes>
                 </td>
               </tr>
             ))}
