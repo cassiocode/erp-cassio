@@ -52,12 +52,20 @@ export default async function VendasPage({ searchParams }: { searchParams: Promi
             Pré-vendas no topo, pela entrega mais próxima. Venda e pré-venda tiram do estoque; rascunho não.
           </p>
         </div>
-        <Link
-          href="/vendas/nova"
-          className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-        >
-          Nova venda
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            href="/vendas/orcamento"
+            className="rounded border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
+          >
+            Gerar Orçamento
+          </Link>
+          <Link
+            href="/vendas/nova"
+            className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          >
+            Nova venda
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-4">
